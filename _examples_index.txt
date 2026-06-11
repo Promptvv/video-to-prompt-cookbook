@@ -1,0 +1,5 @@
+- [古风战争 · 拟人动物短片](examples/01-guofeng-war-anthropomorphic.md) — 23s
+- [奇幻冒险 · 巨龙与王子](examples/02-fantasy-dragon-prince.md) — 22s
+- [武侠搞笑 · 宗师与猫](examples/03-wuxia-master-and-cat.md) — 31s
+- [古风戏腔 · 古典舞翻跳](examples/04-guzheng-classical-dance.md) — 24s
+- [3D 卡通 · 形象情绪口播](examples/05-3dcartoon-talking.md) — 9s
