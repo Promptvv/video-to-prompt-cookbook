@@ -1,0 +1,122 @@
+{
+  "name": "PromptVV - Reference Video to Adapted AI Video Prompt",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "When clicking Execute Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "1", "name": "promptvv_api_key", "value": "YOUR_PROMPTVV_API_KEY", "type": "string" },
+            { "id": "2", "name": "upload_key", "value": "YOUR_UPLOAD_KEY_FROM_POST_UPLOADS", "type": "string" },
+            { "id": "3", "name": "prompt_language", "value": "en", "type": "string" },
+            { "id": "4", "name": "swap_instruction", "value": "Keep the exact camera movement, lighting, and pacing, but replace the main product with a matte-green ceremonial matcha iced latte bottle.", "type": "string" }
+          ]
+        }
+      },
+      "id": "config-vars",
+      "name": "Set Input & Product Swap",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://promptvv.com/api/v1/analyze",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $json.promptvv_api_key }}" },
+            { "name": "Idempotency-Key", "value": "={{ $execution.id }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"upload_key\": \"{{ $json.upload_key }}\",\n  \"prompt_language\": \"{{ $json.prompt_language }}\",\n  \"segment_seconds\": 15,\n  \"target_model\": \"allRef\"\n}"
+      },
+      "id": "submit-job",
+      "name": "PromptVV Submit Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": { "amount": 15, "unit": "seconds" },
+      "id": "wait-job",
+      "name": "Wait 15s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "url": "=https://promptvv.com/api/v1/jobs/{{ $('PromptVV Submit Analysis').item.json.job_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $('Set Input & Product Swap').item.json.promptvv_api_key }}" }
+          ]
+        }
+      },
+      "id": "poll-job",
+      "name": "Get PromptVV Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{ $json.status }}", "operation": "equals", "value2": "done" }
+          ]
+        }
+      },
+      "id": "if-done",
+      "name": "Is Done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://promptvv.com/api/v1/jobs/{{ $('PromptVV Submit Analysis').item.json.job_id }}/refine",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $('Set Input & Product Swap').item.json.promptvv_api_key }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instruction\": \"{{ $('Set Input & Product Swap').item.json.swap_instruction }}\"\n}"
+      },
+      "id": "refine-swap",
+      "name": "Adapt Prompt (Product Swap)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1580, 220]
+    }
+  ],
+  "connections": {
+    "When clicking Execute Workflow": { "main": [[{ "node": "Set Input & Product Swap", "type": "main", "index": 0 }]] },
+    "Set Input & Product Swap": { "main": [[{ "node": "PromptVV Submit Analysis", "type": "main", "index": 0 }]] },
+    "PromptVV Submit Analysis": { "main": [[{ "node": "Wait 15s", "type": "main", "index": 0 }]] },
+    "Wait 15s": { "main": [[{ "node": "Get PromptVV Result", "type": "main", "index": 0 }]] },
+    "Get PromptVV Result": { "main": [[{ "node": "Is Done?", "type": "main", "index": 0 }]] },
+    "Is Done?": {
+      "main": [
+        [{ "node": "Adapt Prompt (Product Swap)", "type": "main", "index": 0 }],
+        [{ "node": "Wait 15s", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}
